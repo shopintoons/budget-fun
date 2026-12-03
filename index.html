@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#10b981" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>BudgetFun — Coach Sangoku & Prélèvements</title>
+  <title>BudgetFun — Coach Sangoku & Météo Budget</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
   <style>
@@ -21,37 +21,77 @@
       font-family: 'Fredoka', sans-serif;
     }
 
-    @keyframes auraPulse {
-      0%, 100% { transform: translateY(0) scale(1); filter: drop-shadow(0 0 8px rgba(250, 204, 21, 0.55)); }
-      50% { transform: translateY(-7px) scale(1.04); filter: drop-shadow(0 0 16px rgba(250, 204, 21, 0.9)); }
+    /* Animations de Sangoku */
+    @keyframes gokuFloatSun {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-6px) scale(1.03); }
     }
 
-    @keyframes blueAuraPulse {
-      0%, 100% { transform: translateY(0) scale(1); filter: drop-shadow(0 0 10px rgba(56, 189, 248, 0.65)); }
-      50% { transform: translateY(-8px) scale(1.05); filter: drop-shadow(0 0 20px rgba(56, 189, 248, 0.95)); }
-    }
-
-    @keyframes sweatShake {
+    @keyframes gokuRainWobble {
       0%, 100% { transform: translateX(0) rotate(0deg); }
-      25% { transform: translateX(-3px) rotate(-2deg); }
-      75% { transform: translateX(3px) rotate(2deg); }
+      25% { transform: translateX(-2px) rotate(-1deg); }
+      75% { transform: translateX(2px) rotate(1deg); }
     }
 
-    @keyframes panicShake {
+    @keyframes gokuKoShake {
       0%, 100% { transform: translate(0, 0) rotate(0deg); }
-      20% { transform: translate(-5px, 2px) rotate(-4deg); }
-      40% { transform: translate(5px, -2px) rotate(4deg); }
-      60% { transform: translate(-4px, -2px) rotate(-3deg); }
-      80% { transform: translate(4px, 2px) rotate(3deg); }
+      20% { transform: translate(-4px, 2px) rotate(-1.5deg); }
+      40% { transform: translate(4px, -2px) rotate(1.5deg); }
+      60% { transform: translate(-3px, -1px) rotate(-1deg); }
+      80% { transform: translate(3px, 1px) rotate(1deg); }
     }
 
-    .anim-ssj { animation: auraPulse 1.6s infinite ease-in-out; }
-    .anim-ssj-blue { animation: blueAuraPulse 1.4s infinite ease-in-out; }
-    .anim-warning { animation: sweatShake 1.2s infinite ease-in-out; }
-    .anim-danger { animation: panicShake 0.45s infinite ease-in-out; }
+    .anim-sun-goku { animation: gokuFloatSun 2.4s infinite ease-in-out; }
+    .anim-rain-goku { animation: gokuRainWobble 1.6s infinite ease-in-out; }
+    .anim-storm-goku { animation: gokuKoShake 0.6s infinite ease-in-out; }
 
-    .screen-shake {
-      animation: panicShake 0.4s ease-in-out 2;
+    /* Météo : Soleil */
+    @keyframes sunSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes sunGlow {
+      0%, 100% { opacity: 0.75; transform: scale(1); }
+      50% { opacity: 1; transform: scale(1.12); }
+    }
+
+    .sun-rays {
+      animation: sunSpin 14s linear infinite;
+      transform-origin: center;
+    }
+
+    .sun-core {
+      animation: sunGlow 2.6s ease-in-out infinite;
+      transform-origin: center;
+    }
+
+    /* Météo : Pluie */
+    @keyframes rainFall {
+      0% { transform: translateY(-20px) translateX(0); opacity: 0; }
+      20% { opacity: 0.85; }
+      100% { transform: translateY(230px) translateX(-18px); opacity: 0; }
+    }
+
+    .rain-drop {
+      position: absolute;
+      top: -15px;
+      width: 2px;
+      height: 16px;
+      border-radius: 999px;
+      background: linear-gradient(to bottom, rgba(186, 230, 253, 0.1), rgba(56, 189, 248, 0.9));
+      animation: rainFall linear infinite;
+    }
+
+    /* Météo : Éclairs */
+    @keyframes lightningFlash {
+      0%, 88%, 92%, 96%, 100% { opacity: 0; }
+      89%, 94% { opacity: 0.95; }
+      91% { opacity: 0.25; }
+    }
+
+    .lightning-bolt {
+      animation: lightningFlash 3.2s infinite;
     }
 
     .check-pill input:checked + span {
@@ -86,15 +126,28 @@
 
   <main id="mainContainer" class="max-w-4xl mx-auto px-4 pt-6 space-y-6">
 
-    <!-- Carte Mascotte Sangoku & Diagnostic -->
-    <section id="coachCard" class="rounded-3xl p-6 bg-white/95 shadow-xl border-2 border-emerald-200 transition-all duration-500">
-      <div class="flex flex-col sm:flex-row items-center gap-5">
-        <div id="mascotBox" class="w-28 h-28 rounded-3xl bg-sky-100 flex items-center justify-center shadow-inner shrink-0 anim-ssj-blue overflow-hidden">
-          <!-- Sangoku SVG injecté dynamiquement -->
+    <!-- Carte Sangoku + Météo dynamique + Diagnostic -->
+    <section id="coachCard" class="rounded-3xl p-5 sm:p-6 bg-white/95 shadow-xl border-2 border-emerald-200 transition-all duration-500">
+      <div class="flex flex-col md:flex-row items-center gap-5">
+
+        <!-- Cadre Image Sangoku + Effets Météo (Soleil / Pluie / Éclairs) -->
+        <div id="sceneFrame" class="relative w-full md:w-72 h-44 rounded-2xl overflow-hidden border-2 border-slate-200 bg-slate-900 shrink-0 shadow-md">
+          <img id="gokuImg" src="goku-ssj.png" alt="Coach Sangoku"
+            class="w-full h-full object-cover anim-sun-goku transition-transform duration-300"
+            onerror="this.style.display='none'; document.getElementById('gokuFallback').classList.remove('hidden');" />
+          <div id="gokuFallback" class="hidden w-full h-full flex flex-col items-center justify-center bg-amber-100 text-slate-800 p-3 text-center">
+            <span class="text-4xl mb-1">⚡</span>
+            <p class="text-xs font-bold">Ajoute goku-ssj.png, goku-base.png et goku-ko.png sur GitHub</p>
+          </div>
+
+          <!-- Calque météo animé injecté selon l'état du budget -->
+          <div id="weatherLayer" class="pointer-events-none absolute inset-0 overflow-hidden"></div>
         </div>
-        <div class="flex-1 text-center sm:text-left">
-          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider mb-2 bg-sky-100 text-sky-800" id="statusBadge">
-            🔵 Super Saiyan Blue — Budget au max
+
+        <!-- Diagnostic & Badge -->
+        <div class="flex-1 text-center md:text-left">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider mb-2 bg-amber-100 text-amber-800" id="statusBadge">
+            ☀️ Soleil — Budget au beau fixe
           </div>
           <h2 id="coachTitle" class="text-2xl font-bold text-slate-900">Kamehameha sur les dépenses inutiles !</h2>
           <p id="coachAdvice" class="text-sm text-slate-600 mt-1.5 leading-relaxed">
@@ -328,54 +381,46 @@
       } catch (e) {}
     }
 
-    // Génère l'illustration SVG de Sangoku selon le mode ('blue', 'ssj', 'warn', 'ko')
-    function getGokuSVG(mode) {
-      const hairColor = mode === 'blue' ? '#38bdf8' : (mode === 'ssj' || mode === 'warn' ? '#facc15' : '#1e293b');
-      const auraColor = mode === 'blue' ? '#38bdf8' : (mode === 'ssj' ? '#fde047' : 'transparent');
-      const giOrange = '#ea580c';
-      const giBlue = '#1d4ed8';
-      const skin = '#fed7aa';
-
-      const auraCircle = (mode === 'blue' || mode === 'ssj')
-        ? `<ellipse cx="55" cy="54" rx="44" ry="48" fill="${auraColor}" opacity="0.22" />`
-        : '';
-
-      const eyes = mode === 'ko'
-        ? `
-          <path d="M41 49 L48 53 L41 56" stroke="#0f172a" stroke-width="2.5" fill="none" stroke-linecap="round"/>
-          <path d="M69 49 L62 53 L69 56" stroke="#0f172a" stroke-width="2.5" fill="none" stroke-linecap="round"/>
-          <path d="M47 64 Q55 60 63 64" stroke="#0f172a" stroke-width="2.5" fill="none" stroke-linecap="round"/>
-        `
-        : mode === 'warn'
-        ? `
-          <circle cx="45" cy="51" r="4" fill="#0f172a"/>
-          <circle cx="65" cy="51" r="4" fill="#0f172a"/>
-          <path d="M48 63 L62 63" stroke="#0f172a" stroke-width="2.5" stroke-linecap="round"/>
-          <path d="M74 44 Q77 50 74 53 Q71 50 74 44 Z" fill="#38bdf8"/>
-        `
-        : `
-          <path d="M40 47 L49 50" stroke="#0f172a" stroke-width="2.4" stroke-linecap="round"/>
-          <path d="M70 47 L61 50" stroke="#0f172a" stroke-width="2.4" stroke-linecap="round"/>
-          <circle cx="45" cy="52" r="3.8" fill="${mode === 'blue' ? '#0284c7' : '#0f172a'}"/>
-          <circle cx="65" cy="52" r="3.8" fill="${mode === 'blue' ? '#0284c7' : '#0f172a'}"/>
-          <path d="M47 61 Q55 68 63 61 Z" fill="#fff" stroke="#0f172a" stroke-width="2"/>
+    // Génère l'overlay météo animé ('sun', 'rain', 'storm')
+    function getWeatherHTML(weather) {
+      if (weather === 'sun') {
+        return `
+          <div class="absolute inset-0 bg-gradient-to-tr from-amber-300/10 via-transparent to-yellow-200/20"></div>
+          <svg viewBox="0 0 120 120" class="absolute -top-4 -right-4 w-24 h-24">
+            <g class="sun-rays" stroke="#facc15" stroke-width="3.5" stroke-linecap="round">
+              <line x1="60" y1="8" x2="60" y2="20"/>
+              <line x1="60" y1="100" x2="60" y2="112"/>
+              <line x1="8" y1="60" x2="20" y2="60"/>
+              <line x1="100" y1="60" x2="112" y2="60"/>
+              <line x1="23" y1="23" x2="32" y2="32"/>
+              <line x1="88" y1="88" x2="97" y2="97"/>
+              <line x1="97" y1="23" x2="88" y2="32"/>
+              <line x1="32" y1="88" x2="23" y2="97"/>
+            </g>
+            <circle cx="60" cy="60" r="22" fill="#fde047" class="sun-core"/>
+          </svg>
         `;
+      }
 
+      if (weather === 'rain') {
+        const drops = Array.from({ length: 18 }, (_, i) => {
+          const left = (i * 6) + 2;
+          const delay = (i % 7) * 0.22;
+          const dur = 0.75 + (i % 4) * 0.15;
+          return `<span class="rain-drop" style="left:${left}%; animation-delay:${delay}s; animation-duration:${dur}s;"></span>`;
+        }).join('');
+        return `
+          <div class="absolute inset-0 bg-slate-700/25"></div>
+          ${drops}
+        `;
+      }
+
+      // 'storm' : nuage sombre + éclairs
       return `
-        <svg viewBox="0 0 110 110" class="w-full h-full">
-          ${auraCircle}
-          <!-- Torse Gi Orange & Bleu -->
-          <path d="M30 105 L35 74 L75 74 L80 105 Z" fill="${giOrange}" stroke="#0f172a" stroke-width="2.5"/>
-          <path d="M42 74 L55 86 L68 74 Z" fill="${giBlue}" stroke="#0f172a" stroke-width="2"/>
-          <rect x="34" y="88" width="42" height="7" rx="2" fill="${giBlue}" stroke="#0f172a" stroke-width="2"/>
-          <!-- Visage -->
-          <path d="M37 42 Q37 68 55 70 Q73 68 73 42 Z" fill="${skin}" stroke="#0f172a" stroke-width="2.5"/>
-          <!-- Cheveux hérissés de Sangoku -->
-          <path d="M34 45 L22 36 L33 33 L25 18 L41 25 L43 10 L55 23 L67 9 L69 25 L85 18 L77 33 L88 36 L76 45 Q65 37 55 41 Q45 37 34 45 Z"
-            fill="${hairColor}" stroke="#0f172a" stroke-width="2.5" stroke-linejoin="round"/>
-          <!-- Mèche frontale -->
-          <path d="M49 38 L52 48 L56 39 L60 48 L62 38" fill="${hairColor}" stroke="#0f172a" stroke-width="2" stroke-linejoin="round"/>
-          ${eyes}
+        <div class="absolute inset-0 bg-slate-950/35"></div>
+        <div class="lightning-bolt absolute inset-0 bg-sky-200/25"></div>
+        <svg viewBox="0 0 140 120" class="lightning-bolt absolute top-1 right-2 w-24 h-24">
+          <polygon points="78,10 46,62 68,62 54,108 98,50 74,50" fill="#fde047" stroke="#f59e0b" stroke-width="2.5" stroke-linejoin="round"/>
         </svg>
       `;
     }
@@ -559,6 +604,26 @@
       saveState();
     }
 
+    function applyVisualState(imgSrc, gokuAnim, weather, bodyBg, cardBorder, badgeCls, badgeTxt, barCls, titleTxt, adviceTxt) {
+      const img = document.getElementById('gokuImg');
+      const fallback = document.getElementById('gokuFallback');
+      fallback.classList.add('hidden');
+      img.style.display = 'block';
+      if (!img.src.endsWith(imgSrc)) {
+        img.src = imgSrc;
+      }
+      img.className = `w-full h-full object-cover ${gokuAnim} transition-transform duration-300`;
+      document.getElementById('weatherLayer').innerHTML = getWeatherHTML(weather);
+
+      document.getElementById('appBody').className = `min-h-screen ${bodyBg} text-slate-800 pb-12`;
+      document.getElementById('coachCard').className = `rounded-3xl p-5 sm:p-6 bg-white/95 shadow-xl border-2 ${cardBorder} transition-all duration-500`;
+      document.getElementById('statusBadge').className = `inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider mb-2 ${badgeCls}`;
+      document.getElementById('statusBadge').textContent = badgeTxt;
+      document.getElementById('healthBar').className = `h-full rounded-full ${barCls} transition-all duration-500`;
+      document.getElementById('coachTitle').textContent = titleTxt;
+      document.getElementById('coachAdvice').textContent = adviceTxt;
+    }
+
     function render() {
       const totalIncome = state.incomes.reduce((s, i) => s + i.amount, 0);
       const unpaidBills = state.bills.filter(b => !b.paid).reduce((s, b) => s + b.amount, 0);
@@ -591,69 +656,65 @@
       document.getElementById('percentLabel').textContent = `${Math.round(ratio)} %`;
       document.getElementById('healthBar').style.width = `${clampedBar}%`;
 
-      const body = document.getElementById('appBody');
-      const card = document.getElementById('coachCard');
-      const mascot = document.getElementById('mascotBox');
-      const badge = document.getElementById('statusBadge');
-      const title = document.getElementById('coachTitle');
-      const advice = document.getElementById('coachAdvice');
-      const bar = document.getElementById('healthBar');
-
-      mascot.className = "w-28 h-28 rounded-3xl flex items-center justify-center shadow-inner shrink-0 overflow-hidden";
-
       if (bankBalance === 0 && totalIncome === 0) {
-        body.className = "min-h-screen bg-gradient-to-br from-emerald-50 via-teal-50 to-cyan-100 text-slate-800 pb-12";
-        card.className = "rounded-3xl p-6 bg-white/95 shadow-xl border-2 border-emerald-200 transition-all duration-500";
-        mascot.classList.add("bg-amber-100", "anim-ssj");
-        mascot.innerHTML = getGokuSVG('ssj');
-        badge.className = "inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider mb-2 bg-amber-100 text-amber-800";
-        badge.textContent = "⚡ Sangoku prêt à l'entraînement";
-        title.textContent = "Indique combien tu as sur ton compte !";
-        advice.textContent = `Tu as ${formatEur(unpaidBills)} de prélèvements non cochés. Renseigne ton solde actuel en banque ci-dessous pour que Sangoku calcule ton vrai reste à vivre.`;
-        bar.className = "h-full rounded-full bg-emerald-500 transition-all duration-500";
+        applyVisualState(
+          'goku-ssj.png',
+          'anim-sun-goku',
+          'sun',
+          'bg-gradient-to-br from-emerald-50 via-teal-50 to-cyan-100',
+          'border-emerald-200',
+          'bg-amber-100 text-amber-800',
+          '☀️ Soleil — Prêt à démarrer',
+          'bg-emerald-500',
+          'Indique combien tu as sur ton compte !',
+          `Tu as ${formatEur(unpaidBills)} de prélèvements non cochés. Renseigne ton solde actuel en banque ci-dessous pour voir ton vrai reste à vivre.`
+        );
       } else if (realLeft < 0 || ratio < 10) {
-        body.className = "min-h-screen bg-gradient-to-br from-rose-100 via-red-100 to-orange-100 text-slate-800 pb-12";
-        card.className = "rounded-3xl p-6 bg-white/95 shadow-xl border-2 border-rose-400 transition-all duration-500 screen-shake";
-        mascot.classList.add("bg-slate-200", "anim-danger");
-        mascot.innerHTML = getGokuSVG('ko');
-        badge.className = "inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider mb-2 bg-rose-100 text-rose-800";
-        badge.textContent = "🔴 Zone Rouge — Énergie au plus bas";
-        bar.className = "h-full rounded-full bg-rose-500 transition-all duration-500";
+        const msgTitle = realLeft < 0
+          ? `Orage ! Il manque ${formatEur(Math.abs(realLeft))} face aux prélèvements restants.`
+          : 'Dernière ligne droite sous l\'orage !';
+        const msgAdvice = realLeft < 0
+          ? `Sangoku est à terre : tu as ${formatEur(bankBalance)} sur ton compte et ${formatEur(unpaidBills)} de prélèvements pas encore cochés. Limite au maximum les dépenses non essentielles.`
+          : `Il ne te reste que ${formatEur(realLeft)} après tes ${formatEur(unpaidBills)} de prélèvements à venir, soit ${formatEur(dailyBudget)}/jour pendant ${daysLeft} jours.`;
 
-        if (realLeft < 0) {
-          title.textContent = `Il manque ${formatEur(Math.abs(realLeft))} avant la fin des prélèvements !`;
-          advice.textContent = `Sangoku est à bout de souffle : tu as ${formatEur(bankBalance)} en banque et ${formatEur(unpaidBills)} de prélèvements restants. Garde ta garde haute et évite les dépenses non essentielles.`;
-        } else {
-          title.textContent = "Dernière réserve de Ki !";
-          advice.textContent = `Il te reste ${formatEur(realLeft)} après tes ${formatEur(unpaidBills)} de prélèvements à venir, soit ${formatEur(dailyBudget)}/jour sur ${daysLeft} jours. Gère ton énergie jusqu'au bout !`;
-        }
+        applyVisualState(
+          'goku-ko.png',
+          'anim-storm-goku',
+          'storm',
+          'bg-gradient-to-br from-slate-200 via-rose-100 to-red-100',
+          'border-rose-400',
+          'bg-rose-100 text-rose-800',
+          '⚡ Éclairs & Orage — Zone Rouge',
+          'bg-rose-500',
+          msgTitle,
+          msgAdvice
+        );
       } else if (ratio < 30) {
-        body.className = "min-h-screen bg-gradient-to-br from-amber-50 via-orange-100 to-yellow-100 text-slate-800 pb-12";
-        card.className = "rounded-3xl p-6 bg-white/95 shadow-xl border-2 border-amber-300 transition-all duration-500";
-        mascot.classList.add("bg-amber-100", "anim-warning");
-        mascot.innerHTML = getGokuSVG('warn');
-        badge.className = "inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider mb-2 bg-amber-100 text-amber-800";
-        badge.textContent = "🟠 Zone Orange — Vigilance";
-        bar.className = "h-full rounded-full bg-amber-500 transition-all duration-500";
-        title.textContent = "On dose bien l'essence et les courses !";
-        advice.textContent = `Avec ${formatEur(bankBalance)} en banque et ${formatEur(unpaidBills)} de prélèvements restants, il te reste ${formatEur(realLeft)} (environ ${formatEur(dailyBudget)}/jour pendant ${daysLeft} jours).`;
+        applyVisualState(
+          'goku-base.png',
+          'anim-rain-goku',
+          'rain',
+          'bg-gradient-to-br from-sky-100 via-amber-50 to-orange-100',
+          'border-amber-300',
+          'bg-sky-100 text-sky-900',
+          '🌧️ Pluie — Vigilance budget',
+          'bg-amber-500',
+          'Averse sur le budget : on dose bien !',
+          `Avec ${formatEur(bankBalance)} en banque et ${formatEur(unpaidBills)} de prélèvements restants, il te reste ${formatEur(realLeft)} (environ ${formatEur(dailyBudget)}/jour pendant ${daysLeft} jours).`
+        );
       } else {
-        const isBlue = ratio >= 50;
-        body.className = isBlue
-          ? "min-h-screen bg-gradient-to-br from-sky-50 via-cyan-100 to-emerald-100 text-slate-800 pb-12"
-          : "min-h-screen bg-gradient-to-br from-emerald-50 via-teal-50 to-cyan-100 text-slate-800 pb-12";
-        card.className = isBlue
-          ? "rounded-3xl p-6 bg-white/95 shadow-xl border-2 border-sky-300 transition-all duration-500"
-          : "rounded-3xl p-6 bg-white/95 shadow-xl border-2 border-emerald-300 transition-all duration-500";
-        mascot.classList.add(isBlue ? "bg-sky-100" : "bg-amber-100", isBlue ? "anim-ssj-blue" : "anim-ssj");
-        mascot.innerHTML = getGokuSVG(isBlue ? 'blue' : 'ssj');
-        badge.className = isBlue
-          ? "inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider mb-2 bg-sky-100 text-sky-800"
-          : "inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider mb-2 bg-emerald-100 text-emerald-800";
-        badge.textContent = isBlue ? "🔵 Super Saiyan Blue — Puissance max" : "🟢 Super Saiyan — Budget maîtrisé";
-        bar.className = isBlue ? "h-full rounded-full bg-sky-500 transition-all duration-500" : "h-full rounded-full bg-emerald-500 transition-all duration-500";
-        title.textContent = isBlue ? "Niveau divin ! Ton budget est au top !" : "Tu gères ton mois comme un Saiyan !";
-        advice.textContent = `Après déduction des ${formatEur(unpaidBills)} de prélèvements restants, il te reste ${formatEur(realLeft)} sur ton compte, soit ${formatEur(dailyBudget)}/jour pendant ${daysLeft} jours.`;
+        applyVisualState(
+          'goku-ssj.png',
+          'anim-sun-goku',
+          'sun',
+          'bg-gradient-to-br from-emerald-50 via-amber-50 to-cyan-100',
+          'border-amber-300',
+          'bg-amber-100 text-amber-900',
+          '☀️ Grand Soleil — Super Saiyan',
+          'bg-emerald-500',
+          'Plein soleil sur ton budget !',
+          `Après déduction des ${formatEur(unpaidBills)} de prélèvements restants, il te reste ${formatEur(realLeft)} sur ton compte, soit ${formatEur(dailyBudget)}/jour pendant ${daysLeft} jours.`
+        );
       }
 
       document.getElementById('billsList').innerHTML = state.bills.map(b => `
