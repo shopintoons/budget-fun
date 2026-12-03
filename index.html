@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#10b981" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>BudgetFun — Coach Budget & Prélèvements</title>
+  <title>BudgetFun — Coach Sangoku & Prélèvements</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
   <style>
@@ -21,9 +21,14 @@
       font-family: 'Fredoka', sans-serif;
     }
 
-    @keyframes bounceHappy {
-      0%, 100% { transform: translateY(0) scale(1); }
-      50% { transform: translateY(-10px) scale(1.05); }
+    @keyframes auraPulse {
+      0%, 100% { transform: translateY(0) scale(1); filter: drop-shadow(0 0 8px rgba(250, 204, 21, 0.55)); }
+      50% { transform: translateY(-7px) scale(1.04); filter: drop-shadow(0 0 16px rgba(250, 204, 21, 0.9)); }
+    }
+
+    @keyframes blueAuraPulse {
+      0%, 100% { transform: translateY(0) scale(1); filter: drop-shadow(0 0 10px rgba(56, 189, 248, 0.65)); }
+      50% { transform: translateY(-8px) scale(1.05); filter: drop-shadow(0 0 20px rgba(56, 189, 248, 0.95)); }
     }
 
     @keyframes sweatShake {
@@ -40,7 +45,8 @@
       80% { transform: translate(4px, 2px) rotate(3deg); }
     }
 
-    .anim-happy { animation: bounceHappy 1.8s infinite ease-in-out; }
+    .anim-ssj { animation: auraPulse 1.6s infinite ease-in-out; }
+    .anim-ssj-blue { animation: blueAuraPulse 1.4s infinite ease-in-out; }
     .anim-warning { animation: sweatShake 1.2s infinite ease-in-out; }
     .anim-danger { animation: panicShake 0.45s infinite ease-in-out; }
 
@@ -60,7 +66,7 @@
   <header class="sticky top-0 z-30 backdrop-blur-md bg-white/80 border-b border-slate-200/70 px-4 py-3">
     <div class="max-w-4xl mx-auto flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-2.5">
-        <span class="text-2xl">💸</span>
+        <span class="text-2xl">🐉</span>
         <div>
           <h1 class="text-xl font-bold tracking-tight text-slate-900 leading-none">BudgetFun</h1>
           <p id="syncStatus" class="text-[11px] font-semibold text-slate-500 mt-0.5">Mode local (non connecté)</p>
@@ -80,17 +86,17 @@
 
   <main id="mainContainer" class="max-w-4xl mx-auto px-4 pt-6 space-y-6">
 
-    <!-- Carte Mascotte & Diagnostic -->
+    <!-- Carte Mascotte Sangoku & Diagnostic -->
     <section id="coachCard" class="rounded-3xl p-6 bg-white/95 shadow-xl border-2 border-emerald-200 transition-all duration-500">
       <div class="flex flex-col sm:flex-row items-center gap-5">
-        <div id="mascotBox" class="w-24 h-24 rounded-3xl bg-emerald-100 flex items-center justify-center text-5xl shadow-inner shrink-0 anim-happy">
-          😎
+        <div id="mascotBox" class="w-28 h-28 rounded-3xl bg-sky-100 flex items-center justify-center shadow-inner shrink-0 anim-ssj-blue overflow-hidden">
+          <!-- Sangoku SVG injecté dynamiquement -->
         </div>
         <div class="flex-1 text-center sm:text-left">
-          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider mb-2 bg-emerald-100 text-emerald-800" id="statusBadge">
-            🟢 Zone Verte — Tout roule
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider mb-2 bg-sky-100 text-sky-800" id="statusBadge">
+            🔵 Super Saiyan Blue — Budget au max
           </div>
-          <h2 id="coachTitle" class="text-2xl font-bold text-slate-900">Tu gères ton mois comme un chef !</h2>
+          <h2 id="coachTitle" class="text-2xl font-bold text-slate-900">Kamehameha sur les dépenses inutiles !</h2>
           <p id="coachAdvice" class="text-sm text-slate-600 mt-1.5 leading-relaxed">
             Indique ton solde actuel sur ton compte et coche tes prélèvements pour voir ce qu'il te reste vraiment.
           </p>
@@ -322,6 +328,58 @@
       } catch (e) {}
     }
 
+    // Génère l'illustration SVG de Sangoku selon le mode ('blue', 'ssj', 'warn', 'ko')
+    function getGokuSVG(mode) {
+      const hairColor = mode === 'blue' ? '#38bdf8' : (mode === 'ssj' || mode === 'warn' ? '#facc15' : '#1e293b');
+      const auraColor = mode === 'blue' ? '#38bdf8' : (mode === 'ssj' ? '#fde047' : 'transparent');
+      const giOrange = '#ea580c';
+      const giBlue = '#1d4ed8';
+      const skin = '#fed7aa';
+
+      const auraCircle = (mode === 'blue' || mode === 'ssj')
+        ? `<ellipse cx="55" cy="54" rx="44" ry="48" fill="${auraColor}" opacity="0.22" />`
+        : '';
+
+      const eyes = mode === 'ko'
+        ? `
+          <path d="M41 49 L48 53 L41 56" stroke="#0f172a" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+          <path d="M69 49 L62 53 L69 56" stroke="#0f172a" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+          <path d="M47 64 Q55 60 63 64" stroke="#0f172a" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+        `
+        : mode === 'warn'
+        ? `
+          <circle cx="45" cy="51" r="4" fill="#0f172a"/>
+          <circle cx="65" cy="51" r="4" fill="#0f172a"/>
+          <path d="M48 63 L62 63" stroke="#0f172a" stroke-width="2.5" stroke-linecap="round"/>
+          <path d="M74 44 Q77 50 74 53 Q71 50 74 44 Z" fill="#38bdf8"/>
+        `
+        : `
+          <path d="M40 47 L49 50" stroke="#0f172a" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M70 47 L61 50" stroke="#0f172a" stroke-width="2.4" stroke-linecap="round"/>
+          <circle cx="45" cy="52" r="3.8" fill="${mode === 'blue' ? '#0284c7' : '#0f172a'}"/>
+          <circle cx="65" cy="52" r="3.8" fill="${mode === 'blue' ? '#0284c7' : '#0f172a'}"/>
+          <path d="M47 61 Q55 68 63 61 Z" fill="#fff" stroke="#0f172a" stroke-width="2"/>
+        `;
+
+      return `
+        <svg viewBox="0 0 110 110" class="w-full h-full">
+          ${auraCircle}
+          <!-- Torse Gi Orange & Bleu -->
+          <path d="M30 105 L35 74 L75 74 L80 105 Z" fill="${giOrange}" stroke="#0f172a" stroke-width="2.5"/>
+          <path d="M42 74 L55 86 L68 74 Z" fill="${giBlue}" stroke="#0f172a" stroke-width="2"/>
+          <rect x="34" y="88" width="42" height="7" rx="2" fill="${giBlue}" stroke="#0f172a" stroke-width="2"/>
+          <!-- Visage -->
+          <path d="M37 42 Q37 68 55 70 Q73 68 73 42 Z" fill="${skin}" stroke="#0f172a" stroke-width="2.5"/>
+          <!-- Cheveux hérissés de Sangoku -->
+          <path d="M34 45 L22 36 L33 33 L25 18 L41 25 L43 10 L55 23 L67 9 L69 25 L85 18 L77 33 L88 36 L76 45 Q65 37 55 41 Q45 37 34 45 Z"
+            fill="${hairColor}" stroke="#0f172a" stroke-width="2.5" stroke-linejoin="round"/>
+          <!-- Mèche frontale -->
+          <path d="M49 38 L52 48 L56 39 L60 48 L62 38" fill="${hairColor}" stroke="#0f172a" stroke-width="2" stroke-linejoin="round"/>
+          ${eyes}
+        </svg>
+      `;
+    }
+
     function formatEur(val) {
       return val.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
     }
@@ -343,7 +401,7 @@
       state.bankBalance = val;
       saveState();
       if (typeof confetti === 'function' && val > 0) {
-        confetti({ particleCount: 40, spread: 50, origin: { y: 0.6 } });
+        confetti({ particleCount: 45, spread: 55, origin: { y: 0.6 } });
       }
     }
 
@@ -541,53 +599,60 @@
       const advice = document.getElementById('coachAdvice');
       const bar = document.getElementById('healthBar');
 
-      mascot.className = "w-24 h-24 rounded-3xl flex items-center justify-center text-5xl shadow-inner shrink-0";
+      mascot.className = "w-28 h-28 rounded-3xl flex items-center justify-center shadow-inner shrink-0 overflow-hidden";
 
       if (bankBalance === 0 && totalIncome === 0) {
         body.className = "min-h-screen bg-gradient-to-br from-emerald-50 via-teal-50 to-cyan-100 text-slate-800 pb-12";
         card.className = "rounded-3xl p-6 bg-white/95 shadow-xl border-2 border-emerald-200 transition-all duration-500";
-        mascot.classList.add("bg-emerald-100", "anim-happy");
-        mascot.textContent = "🏦";
-        badge.className = "inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider mb-2 bg-emerald-100 text-emerald-800";
-        badge.textContent = "✨ Étape 1 : Solde en banque";
+        mascot.classList.add("bg-amber-100", "anim-ssj");
+        mascot.innerHTML = getGokuSVG('ssj');
+        badge.className = "inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider mb-2 bg-amber-100 text-amber-800";
+        badge.textContent = "⚡ Sangoku prêt à l'entraînement";
         title.textContent = "Indique combien tu as sur ton compte !";
-        advice.textContent = `Tu as ${formatEur(unpaidBills)} de prélèvements non cochés. Renseigne ton solde actuel en banque ci-dessous pour voir ton vrai reste à vivre.`;
+        advice.textContent = `Tu as ${formatEur(unpaidBills)} de prélèvements non cochés. Renseigne ton solde actuel en banque ci-dessous pour que Sangoku calcule ton vrai reste à vivre.`;
         bar.className = "h-full rounded-full bg-emerald-500 transition-all duration-500";
       } else if (realLeft < 0 || ratio < 10) {
         body.className = "min-h-screen bg-gradient-to-br from-rose-100 via-red-100 to-orange-100 text-slate-800 pb-12";
         card.className = "rounded-3xl p-6 bg-white/95 shadow-xl border-2 border-rose-400 transition-all duration-500 screen-shake";
-        mascot.classList.add("bg-rose-100", "anim-danger");
-        mascot.textContent = "🚨";
+        mascot.classList.add("bg-slate-200", "anim-danger");
+        mascot.innerHTML = getGokuSVG('ko');
         badge.className = "inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider mb-2 bg-rose-100 text-rose-800";
-        badge.textContent = "🔴 Zone Rouge — Alerte Budget";
+        badge.textContent = "🔴 Zone Rouge — Énergie au plus bas";
         bar.className = "h-full rounded-full bg-rose-500 transition-all duration-500";
 
         if (realLeft < 0) {
-          title.textContent = `Il manque ${formatEur(Math.abs(realLeft))} face aux prélèvements restants !`;
-          advice.textContent = `Tu as ${formatEur(bankBalance)} sur ton compte et ${formatEur(unpaidBills)} de prélèvements pas encore cochés. Évite toute dépense non indispensable et surveille les prochains débits.`;
+          title.textContent = `Il manque ${formatEur(Math.abs(realLeft))} avant la fin des prélèvements !`;
+          advice.textContent = `Sangoku est à bout de souffle : tu as ${formatEur(bankBalance)} en banque et ${formatEur(unpaidBills)} de prélèvements restants. Garde ta garde haute et évite les dépenses non essentielles.`;
         } else {
-          title.textContent = "Marge très serrée pour finir le mois !";
-          advice.textContent = `Il te reste ${formatEur(realLeft)} après tes ${formatEur(unpaidBills)} de prélèvements à venir, soit ${formatEur(dailyBudget)}/jour sur ${daysLeft} jours. Garde le cap sur l'essentiel.`;
+          title.textContent = "Dernière réserve de Ki !";
+          advice.textContent = `Il te reste ${formatEur(realLeft)} après tes ${formatEur(unpaidBills)} de prélèvements à venir, soit ${formatEur(dailyBudget)}/jour sur ${daysLeft} jours. Gère ton énergie jusqu'au bout !`;
         }
       } else if (ratio < 30) {
         body.className = "min-h-screen bg-gradient-to-br from-amber-50 via-orange-100 to-yellow-100 text-slate-800 pb-12";
         card.className = "rounded-3xl p-6 bg-white/95 shadow-xl border-2 border-amber-300 transition-all duration-500";
         mascot.classList.add("bg-amber-100", "anim-warning");
-        mascot.textContent = "😅";
+        mascot.innerHTML = getGokuSVG('warn');
         badge.className = "inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider mb-2 bg-amber-100 text-amber-800";
         badge.textContent = "🟠 Zone Orange — Vigilance";
         bar.className = "h-full rounded-full bg-amber-500 transition-all duration-500";
         title.textContent = "On dose bien l'essence et les courses !";
         advice.textContent = `Avec ${formatEur(bankBalance)} en banque et ${formatEur(unpaidBills)} de prélèvements restants, il te reste ${formatEur(realLeft)} (environ ${formatEur(dailyBudget)}/jour pendant ${daysLeft} jours).`;
       } else {
-        body.className = "min-h-screen bg-gradient-to-br from-emerald-50 via-teal-50 to-cyan-100 text-slate-800 pb-12";
-        card.className = "rounded-3xl p-6 bg-white/95 shadow-xl border-2 border-emerald-300 transition-all duration-500";
-        mascot.classList.add("bg-emerald-100", "anim-happy");
-        mascot.textContent = ratio >= 50 ? "🤑" : "😎";
-        badge.className = "inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider mb-2 bg-emerald-100 text-emerald-800";
-        badge.textContent = "🟢 Zone Verte — Budget Maîtrisé";
-        bar.className = "h-full rounded-full bg-emerald-500 transition-all duration-500";
-        title.textContent = "Tu as de la marge !";
+        const isBlue = ratio >= 50;
+        body.className = isBlue
+          ? "min-h-screen bg-gradient-to-br from-sky-50 via-cyan-100 to-emerald-100 text-slate-800 pb-12"
+          : "min-h-screen bg-gradient-to-br from-emerald-50 via-teal-50 to-cyan-100 text-slate-800 pb-12";
+        card.className = isBlue
+          ? "rounded-3xl p-6 bg-white/95 shadow-xl border-2 border-sky-300 transition-all duration-500"
+          : "rounded-3xl p-6 bg-white/95 shadow-xl border-2 border-emerald-300 transition-all duration-500";
+        mascot.classList.add(isBlue ? "bg-sky-100" : "bg-amber-100", isBlue ? "anim-ssj-blue" : "anim-ssj");
+        mascot.innerHTML = getGokuSVG(isBlue ? 'blue' : 'ssj');
+        badge.className = isBlue
+          ? "inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider mb-2 bg-sky-100 text-sky-800"
+          : "inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider mb-2 bg-emerald-100 text-emerald-800";
+        badge.textContent = isBlue ? "🔵 Super Saiyan Blue — Puissance max" : "🟢 Super Saiyan — Budget maîtrisé";
+        bar.className = isBlue ? "h-full rounded-full bg-sky-500 transition-all duration-500" : "h-full rounded-full bg-emerald-500 transition-all duration-500";
+        title.textContent = isBlue ? "Niveau divin ! Ton budget est au top !" : "Tu gères ton mois comme un Saiyan !";
         advice.textContent = `Après déduction des ${formatEur(unpaidBills)} de prélèvements restants, il te reste ${formatEur(realLeft)} sur ton compte, soit ${formatEur(dailyBudget)}/jour pendant ${daysLeft} jours.`;
       }
 
