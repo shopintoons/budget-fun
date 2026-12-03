@@ -132,12 +132,12 @@
 
         <!-- Cadre Image Sangoku + Effets Météo (Soleil / Pluie / Éclairs) -->
         <div id="sceneFrame" class="relative w-full md:w-72 h-44 rounded-2xl overflow-hidden border-2 border-slate-200 bg-slate-900 shrink-0 shadow-md">
-          <img id="gokuImg" src="goku-ssj.png" alt="Coach Sangoku"
+          <img id="gokuImg" src="goku-ssj.png.jpg" alt="Coach Sangoku"
             class="w-full h-full object-cover anim-sun-goku transition-transform duration-300"
             onerror="this.style.display='none'; document.getElementById('gokuFallback').classList.remove('hidden');" />
           <div id="gokuFallback" class="hidden w-full h-full flex flex-col items-center justify-center bg-amber-100 text-slate-800 p-3 text-center">
             <span class="text-4xl mb-1">⚡</span>
-            <p class="text-xs font-bold">Ajoute goku-ssj.png, goku-base.png et goku-ko.png sur GitHub</p>
+            <p class="text-xs font-bold">Image introuvable sur le dépôt</p>
           </div>
 
           <!-- Calque météo animé injecté selon l'état du budget -->
@@ -381,7 +381,6 @@
       } catch (e) {}
     }
 
-    // Génère l'overlay météo animé ('sun', 'rain', 'storm')
     function getWeatherHTML(weather) {
       if (weather === 'sun') {
         return `
@@ -415,7 +414,6 @@
         `;
       }
 
-      // 'storm' : nuage sombre + éclairs
       return `
         <div class="absolute inset-0 bg-slate-950/35"></div>
         <div class="lightning-bolt absolute inset-0 bg-sky-200/25"></div>
@@ -658,7 +656,7 @@
 
       if (bankBalance === 0 && totalIncome === 0) {
         applyVisualState(
-          'goku-ssj.png',
+          'goku-ssj.png.jpg',
           'anim-sun-goku',
           'sun',
           'bg-gradient-to-br from-emerald-50 via-teal-50 to-cyan-100',
@@ -678,7 +676,7 @@
           : `Il ne te reste que ${formatEur(realLeft)} après tes ${formatEur(unpaidBills)} de prélèvements à venir, soit ${formatEur(dailyBudget)}/jour pendant ${daysLeft} jours.`;
 
         applyVisualState(
-          'goku-ko.png',
+          'goku-ko.png.jpg',
           'anim-storm-goku',
           'storm',
           'bg-gradient-to-br from-slate-200 via-rose-100 to-red-100',
@@ -691,7 +689,7 @@
         );
       } else if (ratio < 30) {
         applyVisualState(
-          'goku-base.png',
+          'goku-base.png.jpg',
           'anim-rain-goku',
           'rain',
           'bg-gradient-to-br from-sky-100 via-amber-50 to-orange-100',
@@ -704,7 +702,7 @@
         );
       } else {
         applyVisualState(
-          'goku-ssj.png',
+          'goku-ssj.png.jpg',
           'anim-sun-goku',
           'sun',
           'bg-gradient-to-br from-emerald-50 via-amber-50 to-cyan-100',
