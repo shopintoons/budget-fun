@@ -6,6 +6,9 @@
   <meta name="theme-color" content="#10b981" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="BudgetFun" />
+  <link rel="apple-touch-icon" sizes="180x180" href="goku-ssj.png.jpg" />
+  <link rel="icon" type="image/jpeg" href="goku-ssj.png.jpg" />
   <title>BudgetFun — Coach Sangoku & Météo Budget</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
@@ -277,7 +280,7 @@
           <p id="statRealLeft" class="text-lg font-extrabold text-indigo-700 mt-0.5 transition-all">0,00 €</p>
         </div>
         <div class="p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-100 transition-transform duration-300 hover:-translate-y-0.5">
-          <p class="text-[11px] font-bold uppercase text-emerald-600">Budget / jour</p>
+          <p id="dailyLabel" class="text-[11px] font-bold uppercase text-emerald-600">Budget / jour (26 j)</p>
           <p id="statDaily" class="text-lg font-extrabold text-emerald-700 mt-0.5 transition-all">0,00 €</p>
         </div>
       </div>
@@ -291,7 +294,7 @@
             <span>🏦</span> Combien j'ai sur mon compte ?
           </h3>
           <p class="text-xs text-slate-500 mt-0.5">
-            Tape ton solde réel actuel en banque : c'est cette somme qui sert de base pour calculer ce qu'il te reste après les prélèvements non cochés.
+            Tape ton solde réel actuel en banque : c'est cette somme qui sert de base pour calculer ce qu'il te reste jusqu'à la paie du 30.
           </p>
         </div>
         <form onsubmit="setBankBalance(event)" class="flex items-center gap-2 shrink-0">
@@ -474,6 +477,24 @@
           expenses: parsed.expenses || []
         };
       } catch (e) {}
+    }
+
+    // Calcule le nombre de jours restants avant la paie du 30 du mois
+    function getDaysUntilPayday(now) {
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const payDayNum = 30;
+      let target;
+
+      if (today.getDate() < payDayNum) {
+        const lastDayThisMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+        target = new Date(now.getFullYear(), now.getMonth(), Math.min(payDayNum, lastDayThisMonth));
+      } else {
+        const lastDayNextMonth = new Date(now.getFullYear(), now.getMonth() + 2, 0).getDate();
+        target = new Date(now.getFullYear(), now.getMonth() + 1, Math.min(payDayNum, lastDayNextMonth));
+      }
+
+      const diffDays = Math.round((target - today) / (1000 * 60 * 60 * 24));
+      return Math.max(1, diffDays);
     }
 
     // Météo dans le cadre Sangoku
@@ -751,8 +772,7 @@
       const realLeft = bankBalance - unpaidBills;
 
       const now = new Date();
-      const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
-      const daysLeft = Math.max(1, lastDay - now.getDate() + 1);
+      const daysLeft = getDaysUntilPayday(now);
       const dailyBudget = realLeft > 0 ? realLeft / daysLeft : 0;
 
       const inputEl = document.getElementById('bankBalanceInput');
@@ -763,6 +783,7 @@
       document.getElementById('statBank').textContent = formatEur(bankBalance);
       document.getElementById('statUnpaidBills').textContent = formatEur(unpaidBills);
       document.getElementById('statRealLeft').textContent = formatEur(realLeft);
+      document.getElementById('dailyLabel').textContent = `Budget / jour (${daysLeft} j)`;
       document.getElementById('statDaily').textContent = formatEur(dailyBudget);
       document.getElementById('billsSummary').textContent = `${formatEur(unpaidBills)} à venir`;
       document.getElementById('expenseTotalBadge').textContent = `${formatEur(totalTrackedExpenses)} notés`;
@@ -786,15 +807,15 @@
           '☀️ Soleil — Prêt à démarrer',
           'bg-emerald-500',
           'Indique combien tu as sur ton compte !',
-          `Tu as ${formatEur(unpaidBills)} de prélèvements non cochés. Renseigne ton solde actuel en banque ci-dessous pour voir ton vrai reste à vivre.`
+          `Tu as ${formatEur(unpaidBills)} de prélèvements non cochés. Renseigne ton solde actuel en banque ci-dessous pour voir ton budget sur les ${daysLeft} jours avant le salaire du 30.`
         );
       } else if (realLeft < 0 || ratio < 10) {
         const msgTitle = realLeft < 0
           ? `Orage ! Il manque ${formatEur(Math.abs(realLeft))} face aux prélèvements restants.`
-          : 'Dernière ligne droite sous l\'orage !';
+          : `Dernière ligne droite (${daysLeft} j avant le 30) sous l'orage !`;
         const msgAdvice = realLeft < 0
-          ? `Sangoku est à terre : tu as ${formatEur(bankBalance)} sur ton compte et ${formatEur(unpaidBills)} de prélèvements pas encore cochés. Limite au maximum les dépenses non essentielles.`
-          : `Il ne te reste que ${formatEur(realLeft)} après tes ${formatEur(unpaidBills)} de prélèvements à venir, soit ${formatEur(dailyBudget)}/jour pendant ${daysLeft} jours.`;
+          ? `Sangoku est à terre : tu as ${formatEur(bankBalance)} sur ton compte et ${formatEur(unpaidBills)} de prélèvements pas encore cochés avant le salaire du 30.`
+          : `Il ne te reste que ${formatEur(realLeft)} après tes ${formatEur(unpaidBills)} de prélèvements à venir, soit ${formatEur(dailyBudget)}/jour pendant ${daysLeft} jours jusqu'au 30.`;
 
         applyVisualState(
           'goku-ko.png.jpg',
@@ -821,7 +842,7 @@
           '🌧️ Pluie — Vigilance budget',
           'bg-amber-500',
           'Averse sur le budget : on dose bien !',
-          `Avec ${formatEur(bankBalance)} en banque et ${formatEur(unpaidBills)} de prélèvements restants, il te reste ${formatEur(realLeft)} (environ ${formatEur(dailyBudget)}/jour pendant ${daysLeft} jours).`
+          `Avec ${formatEur(bankBalance)} en banque et ${formatEur(unpaidBills)} de prélèvements restants, il te reste ${formatEur(realLeft)} (environ ${formatEur(dailyBudget)}/jour pendant ${daysLeft} jours jusqu'au 30).`
         );
       } else {
         applyVisualState(
@@ -835,7 +856,7 @@
           '☀️ Grand Soleil — Super Saiyan',
           'bg-emerald-500',
           'Plein soleil sur ton budget !',
-          `Après déduction des ${formatEur(unpaidBills)} de prélèvements restants, il te reste ${formatEur(realLeft)} sur ton compte, soit ${formatEur(dailyBudget)}/jour pendant ${daysLeft} jours.`
+          `Après déduction des ${formatEur(unpaidBills)} de prélèvements restants, il te reste ${formatEur(realLeft)} sur ton compte, soit ${formatEur(dailyBudget)}/jour sur les ${daysLeft} jours avant le salaire du 30.`
         );
       }
 
