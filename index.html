@@ -249,7 +249,7 @@
           </div>
           <h2 id="coachTitle" class="text-2xl font-bold text-slate-900">Kamehameha sur les dépenses inutiles !</h2>
           <p id="coachAdvice" class="text-sm text-slate-600 mt-1.5 leading-relaxed">
-            Indique ton solde actuel sur ton compte et coche tes prélèvements pour voir ce qu'il te reste vraiment.
+            Indique tes soldes LCL et Boursorama et coche tes prélèvements pour voir ce qu'il te reste vraiment.
           </p>
         </div>
       </div>
@@ -270,6 +270,7 @@
         <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-100 transition-transform duration-300 hover:-translate-y-0.5">
           <p class="text-[11px] font-bold uppercase text-slate-400">Solde en banque</p>
           <p id="statBank" class="text-lg font-extrabold text-slate-800 mt-0.5 transition-all">0,00 €</p>
+          <p id="bankBreakdownLabel" class="text-[10px] font-semibold text-slate-400 mt-0.5 truncate">LCL 0,00 € + Bourso 0,00 €</p>
         </div>
         <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-100 transition-transform duration-300 hover:-translate-y-0.5">
           <p class="text-[11px] font-bold uppercase text-slate-400">Prélèvements restants</p>
@@ -286,22 +287,31 @@
       </div>
     </section>
 
-    <!-- Bloc Solde Réel sur le Compte -->
+    <!-- Bloc Soldes LCL + Boursorama -->
     <section class="bg-white/95 rounded-3xl p-5 shadow-md border border-slate-100 transition-all duration-300 hover:shadow-lg">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
           <h3 class="fun-font text-lg font-bold text-slate-800 flex items-center gap-2">
-            <span>🏦</span> Combien j'ai sur mon compte ?
+            <span>🏦</span> Mes comptes (LCL + Boursorama)
           </h3>
           <p class="text-xs text-slate-500 mt-0.5">
-            Tape ton solde réel actuel en banque : c'est cette somme qui sert de base pour calculer ce qu'il te reste jusqu'à la paie du 30.
+            Entre les montants de tes deux banques : ils s'additionnent automatiquement dans <strong>Solde en banque</strong>.
           </p>
         </div>
-        <form onsubmit="setBankBalance(event)" class="flex items-center gap-2 shrink-0">
-          <input id="bankBalanceInput" type="number" step="0.01" placeholder="Ex: 1850.00" required
-            class="w-36 px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-extrabold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-400 transition" />
+
+        <form onsubmit="setBankBalance(event)" class="flex flex-wrap items-end gap-2.5 shrink-0">
+          <div>
+            <label for="lclInput" class="block text-[10px] font-extrabold uppercase text-blue-700 mb-1">LCL (€)</label>
+            <input id="lclInput" type="number" step="0.01" placeholder="0.00"
+              class="w-32 px-3 py-2.5 rounded-xl bg-blue-50/60 border border-blue-200 text-sm font-extrabold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-400 transition" />
+          </div>
+          <div>
+            <label for="boursoInput" class="block text-[10px] font-extrabold uppercase text-pink-700 mb-1">Boursorama (€)</label>
+            <input id="boursoInput" type="number" step="0.01" placeholder="0.00"
+              class="w-32 px-3 py-2.5 rounded-xl bg-pink-50/60 border border-pink-200 text-sm font-extrabold text-slate-800 focus:outline-none focus:ring-2 focus:ring-pink-400 transition" />
+          </div>
           <button type="submit" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 active:scale-95 text-white font-bold text-xs shadow-sm transition">
-            Enregistrer
+            Additionner
           </button>
         </form>
       </div>
@@ -460,23 +470,45 @@
     ];
 
     let state = {
-      bankBalance: 0,
+      lclBalance: 0,
+      boursoBalance: 0,
       incomes: [],
       bills: [...defaultBills],
       expenses: []
     };
 
+    function hydrateBalances(parsed) {
+      const hasLcl = typeof parsed.lclBalance === 'number';
+      const hasBourso = typeof parsed.boursoBalance === 'number';
+      if (hasLcl || hasBourso) {
+        return {
+          lcl: hasLcl ? parsed.lclBalance : 0,
+          bourso: hasBourso ? parsed.boursoBalance : 0
+        };
+      }
+      if (typeof parsed.bankBalance === 'number') {
+        return { lcl: parsed.bankBalance, bourso: 0 };
+      }
+      return { lcl: 0, bourso: 0 };
+    }
+
     const savedLocal = localStorage.getItem('budgetfun_state_v2');
     if (savedLocal) {
       try {
         const parsed = JSON.parse(savedLocal);
+        const bal = hydrateBalances(parsed);
         state = {
-          bankBalance: typeof parsed.bankBalance === 'number' ? parsed.bankBalance : 0,
+          lclBalance: bal.lcl,
+          boursoBalance: bal.bourso,
           incomes: parsed.incomes || [],
           bills: (parsed.bills && parsed.bills.length > 0) ? parsed.bills : [...defaultBills],
           expenses: parsed.expenses || []
         };
       } catch (e) {}
+    }
+
+    function getTotalBankBalance() {
+      return (Number(state.lclBalance) || 0) + (Number(state.boursoBalance) || 0);
     }
 
     // Calcule le nombre de jours restants avant la paie du 30 du mois
@@ -579,11 +611,17 @@
 
     function setBankBalance(e) {
       e.preventDefault();
-      const val = parseFloat(document.getElementById('bankBalanceInput').value);
-      if (isNaN(val)) return;
-      state.bankBalance = val;
+      const lclRaw = document.getElementById('lclInput').value;
+      const boursoRaw = document.getElementById('boursoInput').value;
+      const lclVal = lclRaw === '' ? 0 : parseFloat(lclRaw);
+      const boursoVal = boursoRaw === '' ? 0 : parseFloat(boursoRaw);
+      if (isNaN(lclVal) || isNaN(boursoVal)) return;
+
+      state.lclBalance = lclVal;
+      state.boursoBalance = boursoVal;
       saveState();
-      if (typeof confetti === 'function' && val > 0) {
+
+      if (typeof confetti === 'function' && getTotalBankBalance() > 0) {
         confetti({ particleCount: 45, spread: 55, origin: { y: 0.6 } });
       }
     }
@@ -619,7 +657,9 @@
         unsubscribeSnapshot = docRef.onSnapshot(doc => {
           if (doc.exists) {
             const data = doc.data();
-            if (typeof data.bankBalance === 'number') state.bankBalance = data.bankBalance;
+            const bal = hydrateBalances(data);
+            state.lclBalance = bal.lcl;
+            state.boursoBalance = bal.bourso;
             state.incomes = data.incomes || [];
             if (data.bills && data.bills.length > 0) {
               state.bills = data.bills;
@@ -768,19 +808,24 @@
       const unpaidBills = state.bills.filter(b => !b.paid).reduce((s, b) => s + b.amount, 0);
       const totalTrackedExpenses = state.expenses.reduce((s, x) => s + x.amount, 0);
 
-      const bankBalance = state.bankBalance;
+      const bankBalance = getTotalBankBalance();
       const realLeft = bankBalance - unpaidBills;
 
       const now = new Date();
       const daysLeft = getDaysUntilPayday(now);
       const dailyBudget = realLeft > 0 ? realLeft / daysLeft : 0;
 
-      const inputEl = document.getElementById('bankBalanceInput');
-      if (document.activeElement !== inputEl) {
-        inputEl.value = bankBalance ? bankBalance : '';
+      const lclEl = document.getElementById('lclInput');
+      const boursoEl = document.getElementById('boursoInput');
+      if (document.activeElement !== lclEl) {
+        lclEl.value = state.lclBalance ? state.lclBalance : '';
+      }
+      if (document.activeElement !== boursoEl) {
+        boursoEl.value = state.boursoBalance ? state.boursoBalance : '';
       }
 
       document.getElementById('statBank').textContent = formatEur(bankBalance);
+      document.getElementById('bankBreakdownLabel').textContent = `LCL ${formatEur(state.lclBalance)} + Bourso ${formatEur(state.boursoBalance)}`;
       document.getElementById('statUnpaidBills').textContent = formatEur(unpaidBills);
       document.getElementById('statRealLeft').textContent = formatEur(realLeft);
       document.getElementById('dailyLabel').textContent = `Budget / jour (${daysLeft} j)`;
@@ -806,15 +851,15 @@
           'bg-amber-100 text-amber-800',
           '☀️ Soleil — Prêt à démarrer',
           'bg-emerald-500',
-          'Indique combien tu as sur ton compte !',
-          `Tu as ${formatEur(unpaidBills)} de prélèvements non cochés. Renseigne ton solde actuel en banque ci-dessous pour voir ton budget sur les ${daysLeft} jours avant le salaire du 30.`
+          'Entre tes soldes LCL et Boursorama !',
+          `Tu as ${formatEur(unpaidBills)} de prélèvements non cochés. Renseigne tes montants LCL et Boursorama pour les additionner et voir ton budget sur les ${daysLeft} jours avant le 30.`
         );
       } else if (realLeft < 0 || ratio < 10) {
         const msgTitle = realLeft < 0
           ? `Orage ! Il manque ${formatEur(Math.abs(realLeft))} face aux prélèvements restants.`
           : `Dernière ligne droite (${daysLeft} j avant le 30) sous l'orage !`;
         const msgAdvice = realLeft < 0
-          ? `Sangoku est à terre : tu as ${formatEur(bankBalance)} sur ton compte et ${formatEur(unpaidBills)} de prélèvements pas encore cochés avant le salaire du 30.`
+          ? `Sangoku est à terre : tu as ${formatEur(bankBalance)} au total (LCL + Boursorama) et ${formatEur(unpaidBills)} de prélèvements pas encore cochés avant le 30.`
           : `Il ne te reste que ${formatEur(realLeft)} après tes ${formatEur(unpaidBills)} de prélèvements à venir, soit ${formatEur(dailyBudget)}/jour pendant ${daysLeft} jours jusqu'au 30.`;
 
         applyVisualState(
@@ -842,7 +887,7 @@
           '🌧️ Pluie — Vigilance budget',
           'bg-amber-500',
           'Averse sur le budget : on dose bien !',
-          `Avec ${formatEur(bankBalance)} en banque et ${formatEur(unpaidBills)} de prélèvements restants, il te reste ${formatEur(realLeft)} (environ ${formatEur(dailyBudget)}/jour pendant ${daysLeft} jours jusqu'au 30).`
+          `Avec ${formatEur(bankBalance)} au total (LCL + Boursorama) et ${formatEur(unpaidBills)} de prélèvements restants, il te reste ${formatEur(realLeft)} (environ ${formatEur(dailyBudget)}/jour pendant ${daysLeft} jours jusqu'au 30).`
         );
       } else {
         applyVisualState(
@@ -856,7 +901,7 @@
           '☀️ Grand Soleil — Super Saiyan',
           'bg-emerald-500',
           'Plein soleil sur ton budget !',
-          `Après déduction des ${formatEur(unpaidBills)} de prélèvements restants, il te reste ${formatEur(realLeft)} sur ton compte, soit ${formatEur(dailyBudget)}/jour sur les ${daysLeft} jours avant le salaire du 30.`
+          `Après déduction des ${formatEur(unpaidBills)} de prélèvements restants, il te reste ${formatEur(realLeft)} sur tes comptes (LCL + Boursorama), soit ${formatEur(dailyBudget)}/jour sur les ${daysLeft} jours avant le 30.`
         );
       }
 
